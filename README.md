@@ -1,5 +1,22 @@
 # MLE Evidence Project
 
+## Dataset freshness verification
+
+The datasets publication can include SHA-256 hashes in its `dataset-build`
+dispatch. To opt in after both repositories have deployed their changes, set
+the Evidence Actions repository variable `DATASET_FRESHNESS_VERIFY` to `true`.
+For dispatches with a manifest, the workflow downloads each referenced
+Sprocket Spaces CDN Parquet file, verifies its bytes, and changes the
+temporary checkout's source queries to read those verified local files.
+External sources and legacy dispatches without a manifest retain their
+existing behavior. Push and manual builds are unchanged.
+
+A missing generated dataset, invalid manifest, or a CDN mismatch persisting
+for 10 minutes fails the Evidence build rather than using unverified data.
+The datasets workflow does not wait for Evidence, so monitor this workflow
+separately. The existing 10-minute datasets-side wait remains during rollout;
+do not remove it until verification has been enabled and observed to succeed.
+
 ## First Time Setup on Windows
 
 ### IDE and Framework Downloads

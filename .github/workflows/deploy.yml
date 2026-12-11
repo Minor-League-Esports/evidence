@@ -23,6 +23,12 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Verify dataset freshness
+        if: github.event_name == 'repository_dispatch' && vars.DATASET_FRESHNESS_VERIFY == 'true'
+        env:
+          DATASET_BUILD_PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+        run: python3 scripts/verify-datasets.py
+
       - name: build
         env:
           BASE_PATH: '/'
