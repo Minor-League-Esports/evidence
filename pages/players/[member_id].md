@@ -68,13 +68,16 @@ WITH player_scrims as (
         FROM ${basic_info}
     )
 ),
+-- CURRENT_DATE is UTC, which rolls into the next week on Sunday evening ET. Use Eastern time so the week changes at midnight ET on Monday.
+as_of AS (
+    SELECT CAST((CURRENT_TIMESTAMP AT TIME ZONE 'America/New_York') AS DATE) AS today
+),
 -- Start from the most recent Monday of the current week, through today + 30 days
 dates AS (
-    SELECT (DATE_TRUNC('WEEK', CURRENT_DATE)::DATE + i * INTERVAL '1 DAY') AS "eval_date"
-    FROM RANGE(
-        0,
-        DATEDIFF('DAY', DATE_TRUNC('WEEK', CURRENT_DATE)::DATE, CURRENT_DATE + INTERVAL 31 DAY)
-    ) AS t(i)
+    SELECT (DATE_TRUNC('WEEK', a.today)::DATE + t.i * INTERVAL '1 DAY') AS "eval_date"
+    FROM as_of a
+    CROSS JOIN RANGE(0, 37) AS t(i) -- 37 = up to 6 days back to Monday, plus today and the next 30 days
+    WHERE t.i < DATEDIFF('DAY', DATE_TRUNC('WEEK', a.today)::DATE, a.today + INTERVAL 31 DAY)
 ),
 --Iterate through each day
 points_by_day AS (
@@ -122,7 +125,7 @@ SELECT
         THEN 1
         ELSE 0
     END AS ineligible_mask,
-	CAST((CURRENT_TIMESTAMP AT TIME ZONE 'America/New_York') AS DATE) AS today
+	(SELECT today FROM as_of) AS today
 FROM eligibility_state e
 ORDER BY e.eval_date;
 ```
